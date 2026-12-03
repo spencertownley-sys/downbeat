@@ -348,6 +348,7 @@ export function DateAvailabilityGrid({
                     onMouseEnter={() => handleCellMouseEnter(r, c)}
                     onClick={() => handleCellClick(r, c)}
                     title={`${cellTitle(cell)}: ${meta.label}`}
+                    aria-label={`${cellTitle(cell)}: ${meta.label}`}
                     className={cn(
                       "border-b border-l text-[10px] font-medium transition-colors",
                       layout.kind === "weeks" ? "flex h-12 flex-col items-center justify-center gap-0.5" : "h-9",

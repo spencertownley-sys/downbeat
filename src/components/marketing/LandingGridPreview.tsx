@@ -54,6 +54,7 @@ export function LandingGridPreview() {
             key={status}
             type="button"
             onClick={() => setActive(status)}
+            aria-pressed={active === status}
             className={cn(
               "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
               active === status ? cn(STATUS_META[status].cellClass, "border-transparent") : "hover:bg-muted"
@@ -87,6 +88,7 @@ export function LandingGridPreview() {
                       key={key}
                       type="button"
                       onClick={() => setCell(key)}
+                      aria-label={`${d.label} ${d.sub}, ${formatTimeSlot(slot)}: ${status ? STATUS_META[status].label : "Not set"}`}
                       className={cn(
                         "h-9 rounded-md transition-colors sm:h-10",
                         status ? STATUS_META[status].cellClass : "bg-secondary hover:bg-muted"
