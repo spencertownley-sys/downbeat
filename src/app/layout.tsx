@@ -4,17 +4,25 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { hasClerkProvider } from "@/lib/auth-config";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Downbeat — Find time to play",
+    default: SITE_TITLE,
     template: "%s · Downbeat",
   },
-  description:
-    "The easiest way for a band to find time to rehearse. Share one link, everyone taps their availability, no logins for the band.",
+  description: SITE_DESCRIPTION,
   // Added to an iPhone Home Screen, Downbeat opens as an app at the page it was
   // saved from (a member's own availability page) and keeps its storage.
   appleWebApp: { capable: true, title: "Downbeat", statusBarStyle: "default" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({

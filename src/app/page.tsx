@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/Logo";
 import { LandingGridPreview } from "@/components/marketing/LandingGridPreview";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
 import {
   CalendarCheck,
   Link2,
@@ -36,6 +38,17 @@ const USE_CASES = [
   { icon: Plane, label: "Planning a tour" },
   { icon: Music, label: "Finding a sub" },
 ];
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+};
 
 export default function LandingPage() {
   return (
