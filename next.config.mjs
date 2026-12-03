@@ -11,11 +11,25 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// Private app routes: member credential links, join/rejoin flows, the leader
+// dashboard and the auth screens should never be indexed.
+const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const privatePaths = [
+  "/a/:path*",
+  "/join/:path*",
+  "/rejoin/:path*",
+  "/dashboard",
+  "/dashboard/:path*",
+  "/login/:path*",
+  "/signup/:path*",
+];
+
 const nextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      ...privatePaths.map((source) => ({ source, headers: noindex })),
     ];
   },
 };

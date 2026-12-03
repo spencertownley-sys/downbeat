@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { getRejoinLinkStatus } from "@/lib/recovery";
 import { Logo } from "@/components/brand/Logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RejoinConfirm } from "@/components/join/RejoinConfirm";
 
 export const dynamic = "force-dynamic";
+
+// Private app route: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const PROBLEMS = {
   invalid: {

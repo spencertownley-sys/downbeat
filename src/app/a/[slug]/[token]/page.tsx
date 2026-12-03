@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getMemberByToken } from "@/db/queries/members";
 import { getBandBySlug } from "@/db/queries/bands";
@@ -17,6 +18,9 @@ import { countPasskeys } from "@/lib/passkeys";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
+
+// Private app route: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AvailabilityPage({
   params,

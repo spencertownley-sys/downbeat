@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBandBySlug } from "@/db/queries/bands";
 import { JoinForm } from "@/components/join/JoinForm";
@@ -6,6 +7,9 @@ import { describeEvent } from "@/lib/band-settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
+
+// Private app route: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function JoinPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

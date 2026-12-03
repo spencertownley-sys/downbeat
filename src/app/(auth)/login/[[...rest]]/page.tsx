@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import { SignIn } from "@clerk/nextjs";
 import { AuthUnavailable } from "@/components/auth/AuthUnavailable";
 import { isAuthConfigured } from "@/lib/auth-config";
 
 export const dynamic = "force-dynamic";
+
+// Private app route: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function LoginPage() {
   return (
