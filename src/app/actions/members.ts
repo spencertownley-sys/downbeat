@@ -43,7 +43,9 @@ export async function joinBand(
     const cleanInstrument = cleanOptional(instrument, 60);
     const cleanContact = cleanOptional(contact, 120);
 
-    await enforceActionLimits(["joinPerIp", "joinPerBand"], { joinPerBand: String(slug) });
+    // The slug comes from the client: cap its length so junk slugs can't make huge limiter keys
+    // (real slugs are about 25 characters).
+    await enforceActionLimits(["joinPerIp", "joinPerBand"], { joinPerBand: String(slug).slice(0, 64) });
 
     const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
     if (!band) throw new ValidationError("That link doesn't look right — check it and try again.");
