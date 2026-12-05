@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { bandMembers, bands } from "@/db/schema";
 import { requireProfile, toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
+import { enforceActionLimits } from "@/lib/action-limits";
 import {
   createRejoinLink,
   issueRecoveryCode,
@@ -23,6 +24,7 @@ const LINK_PROBLEMS: Record<RejoinLinkProblem, string> = {
 /** A member on a new device enters their recovery code to get their spot back. */
 export async function recoverMember(slug: string, code: string): Promise<ActionResult<Reclaimed>> {
   try {
+    await enforceActionLimits(["recoverPerIp"]);
     const reclaimed = await recoverWithCode(slug, code);
     if (!reclaimed) {
       throw new ValidationError("That code doesn't match anyone in this band. Check it and try again.");
@@ -36,6 +38,7 @@ export async function recoverMember(slug: string, code: string): Promise<ActionR
 /** Spends a rejoin link (from the button on /rejoin/[token], never on page load). */
 export async function spendRejoinLink(token: string): Promise<ActionResult<Reclaimed>> {
   try {
+    await enforceActionLimits(["rejoinPerIp"]);
     const result = await redeemRejoinLink(token);
     if (!result.ok) throw new ValidationError(LINK_PROBLEMS[result.reason]);
     const { slug, token: newToken, memberName, recoveryCode } = result;

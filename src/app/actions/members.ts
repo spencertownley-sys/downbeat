@@ -9,6 +9,7 @@ import { ValidationError, type ActionResult } from "@/lib/action-errors";
 import { getCurrentProfile } from "@/lib/auth";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { generateRecoveryCode, hashRecoveryCode } from "@/lib/recovery";
+import { enforceActionLimits } from "@/lib/action-limits";
 
 const NAME_TAKEN =
   "Someone in this band already goes by that name. If that's you, get back in with your recovery code or passkey below, or ask your band leader for a rejoin link. Otherwise, add a last initial.";
@@ -41,6 +42,8 @@ export async function joinBand(
     if (trimmed.length > 60) throw new ValidationError("That name's a little long.");
     const cleanInstrument = cleanOptional(instrument, 60);
     const cleanContact = cleanOptional(contact, 120);
+
+    await enforceActionLimits(["joinPerIp", "joinPerBand"], { joinPerBand: String(slug) });
 
     const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
     if (!band) throw new ValidationError("That link doesn't look right — check it and try again.");

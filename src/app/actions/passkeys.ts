@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { bandMembers, bands } from "@/db/schema";
 import { toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
+import { enforceActionLimits } from "@/lib/action-limits";
 import {
   finishPasskeyRegistration,
   finishPasskeySignIn,
@@ -76,6 +77,7 @@ export async function passkeySignInOptions(
   slug: string
 ): Promise<ActionResult<PublicKeyCredentialRequestOptionsJSON>> {
   try {
+    await enforceActionLimits(["passkeySignInPerIp"]);
     const band = await requireBand(slug);
     return { ok: true, data: await startPasskeySignIn(band.id, await relyingParty()) };
   } catch (err) {
@@ -88,6 +90,7 @@ export async function signInWithPasskey(
   response: AuthenticationResponseJSON
 ): Promise<ActionResult<{ token: string; memberName: string }>> {
   try {
+    await enforceActionLimits(["passkeySignInPerIp"]);
     const band = await requireBand(slug);
     return { ok: true, data: await finishPasskeySignIn(band.id, response, await relyingParty()) };
   } catch (err) {

@@ -14,6 +14,7 @@ vi.mock("@/lib/auth", () => ({ getCurrentProfile: async () => holder.profile }))
 const { joinBand, updateMemberProfile } = await import("./members");
 const { createMemberRejoinLink, newRecoveryCode, recoverMember, spendRejoinLink } = await import("./recovery");
 const { hashRecoveryCode } = await import("@/lib/recovery");
+const { resetRateLimits } = await import("@/lib/rate-limit");
 
 let leader: Awaited<ReturnType<typeof insertPreClerkLeader>>;
 let band: Awaited<ReturnType<typeof insertBand>>;
@@ -27,6 +28,7 @@ beforeEach(async () => {
   leader = await insertPreClerkLeader(holder.db, []);
   band = await insertBand(holder.db, leader.id, "Basement Tapes");
   holder.profile = leader;
+  resetRateLimits();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

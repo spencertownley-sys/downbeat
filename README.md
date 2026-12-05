@@ -136,3 +136,15 @@ src/
   codes and rejoin-link tokens are kept. Passkeys (WebAuthn, via
   SimpleWebAuthn) are bound to the site's domain without `www.`; set
   `WEBAUTHN_RP_ID` to pin it explicitly.
+- **Rate limits on the public actions** (`src/lib/action-limits.ts`): joining
+  a band (10 per IP per 10 minutes, 50 per band per hour), recovery-code
+  attempts and rejoin links (10 per IP per 10 minutes each), and passkey
+  sign-in (30 calls per IP per 10 minutes). A blocked attempt returns a
+  friendly "please wait N minutes" error. Clerk rate-limits its own sign-in
+  and sign-up. The client IP is the first `X-Forwarded-For` entry written by
+  Railway's edge (falling back to `X-Real-IP`); IPv6 is grouped by /64.
+  The counters live in memory (`src/lib/rate-limit.ts`): fine for the single
+  Railway instance, reset on each deploy, and **per instance**. Running more
+  than one replica needs a shared store (a Postgres table or Redis) instead.
+  If a CDN or proxy is ever put in front of Railway, switch the IP header to
+  that proxy's (e.g. `CF-Connecting-IP`).
