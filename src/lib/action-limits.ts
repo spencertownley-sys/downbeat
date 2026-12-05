@@ -18,8 +18,11 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 export const ACTION_LIMITS = {
-  /** New member rows. Per IP, plus a per-band ceiling so rotating IPs can't flood one roster. */
-  joinPerIp: { limit: 10, windowMs: 10 * MINUTE },
+  /**
+   * New member rows. Per IP, plus a per-band ceiling so rotating IPs can't flood one roster.
+   * Per IP is roomy on purpose: a whole band often joins at once from one venue's Wi-Fi.
+   */
+  joinPerIp: { limit: 30, windowMs: 10 * MINUTE },
   joinPerBand: { limit: 50, windowMs: HOUR },
   /** Recovery-code attempts (each one is a guess at a code). */
   recoverPerIp: { limit: 10, windowMs: 10 * MINUTE },

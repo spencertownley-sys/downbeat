@@ -42,7 +42,7 @@ beforeEach(async () => {
 const TOO_MANY = /Too many tries in a short time\. Please wait \d+ minutes and try again\./;
 
 describe("joinBand rate limit", () => {
-  it("allows 10 joins per IP per 10 minutes, then shows a friendly error and adds no row", async () => {
+  it("allows 30 joins per IP per 10 minutes, then shows a friendly error and adds no row", async () => {
     const { limit } = ACTION_LIMITS.joinPerIp;
     for (let i = 0; i < limit; i++) {
       expect((await joinBand(band.slug, `Player ${i}`)).ok).toBe(true);

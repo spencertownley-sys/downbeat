@@ -137,7 +137,7 @@ src/
   SimpleWebAuthn) are bound to the site's domain without `www.`; set
   `WEBAUTHN_RP_ID` to pin it explicitly.
 - **Rate limits on the public actions** (`src/lib/action-limits.ts`): joining
-  a band (10 per IP per 10 minutes, 50 per band per hour), recovery-code
+  a band (30 per IP per 10 minutes, 50 per band per hour), recovery-code
   attempts and rejoin links (10 per IP per 10 minutes each), and passkey
   sign-in (30 calls per IP per 10 minutes). A blocked attempt returns a
   friendly "please wait N minutes" error. Clerk rate-limits its own sign-in
