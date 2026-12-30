@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { hasClerkProvider } from "@/lib/auth-config";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -37,13 +35,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const content = (
-    <>
-      <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-      <Toaster />
-    </>
-  );
-
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen font-sans antialiased">
@@ -52,18 +43,15 @@ export default function RootLayout({
             __html: `try{if(localStorage.theme==='dark'||(!('theme' in localStorage)&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`,
           }}
         />
-        {hasClerkProvider() ? (
-          <ClerkProvider
-            signInUrl="/login"
-            signUpUrl="/signup"
-            afterSignOutUrl="/"
-            appearance={{ variables: { colorPrimary: "hsl(258 90% 58%)" } }}
-          >
-            {content}
-          </ClerkProvider>
-        ) : (
-          content
-        )}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+        >
+          Skip to content
+        </a>
+        {/* ClerkProvider is added by the layouts that need it (see ClerkAppProvider). */}
+        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        <Toaster />
       </body>
     </html>
   );

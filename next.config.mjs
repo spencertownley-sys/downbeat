@@ -26,6 +26,18 @@ const privatePaths = [
 
 const nextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    // One canonical host: www.trydownbeat.app → https://trydownbeat.app, keeping
+    // the path and query. next.config redirects run before src/proxy.ts (Clerk).
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.trydownbeat.app" }],
+        destination: "https://trydownbeat.app/:path*",
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
