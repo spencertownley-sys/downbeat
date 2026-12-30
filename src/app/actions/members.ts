@@ -15,6 +15,17 @@ import { isUuid } from "@/lib/uuid";
 const NAME_TAKEN =
   "Someone in this band already goes by that name. If that's you, get back in with your recovery code or passkey below, or ask your band leader for a rejoin link. Otherwise, add a last initial.";
 
+const RENAME_TAKEN = "Someone else in this band already goes by that name.";
+
+/** Did this write hit the per-band unique name index (another member got the name first)? */
+function isNameConflict(err: unknown): boolean {
+  for (let e = err; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    const pg = e as { code?: string; constraint?: string; constraint_name?: string };
+    if (pg.code === "23505" && (pg.constraint ?? pg.constraint_name) === "band_members_band_name_unique") return true;
+  }
+  return false;
+}
+
 function cleanOptional(value: string | undefined, maxLen: number): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
@@ -69,6 +80,7 @@ export async function joinBand(
 
     return { ok: true, data: { token: member.memberToken, memberName: member.name, recoveryCode } };
   } catch (err) {
+    if (isNameConflict(err)) return toActionError(new ValidationError(NAME_TAKEN));
     return toActionError(err);
   }
 }
@@ -112,7 +124,7 @@ export async function updateMemberProfile(
     });
     if (!member) throw new ValidationError("That link doesn't look right.");
     if (await nameTaken(band.id, trimmed, member.id)) {
-      throw new ValidationError("Someone else in this band already goes by that name.");
+      throw new ValidationError(RENAME_TAKEN);
     }
 
     await db
@@ -128,6 +140,7 @@ export async function updateMemberProfile(
     revalidatePath(`/a/${slug}/${token}`);
     return { ok: true };
   } catch (err) {
+    if (isNameConflict(err)) return toActionError(new ValidationError(RENAME_TAKEN));
     return toActionError(err);
   }
 }

@@ -7,6 +7,7 @@ import {
   timestamp,
   index,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
@@ -113,6 +114,9 @@ export const bandMembers = pgTable(
     bandIdx: index("idx_band_members_band").on(table.bandId),
     tokenIdx: index("idx_band_members_token").on(table.memberToken),
     profileIdx: index("idx_band_members_profile").on(table.profileId),
+    // Names are unique per band, ignoring case (joinBand and updateMemberProfile check first;
+    // this catches races). See migration 0008 for how existing duplicates are handled.
+    bandNameUnique: uniqueIndex("band_members_band_name_unique").on(table.bandId, sql`lower(${table.name})`),
   })
 );
 

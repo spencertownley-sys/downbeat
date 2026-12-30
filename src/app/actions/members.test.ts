@@ -188,3 +188,21 @@ describe("claimMemberRow", () => {
     expect((await getMember(holder.db, alex.id)).profileId).toBe(leader.id);
   });
 });
+
+describe("unique member names", () => {
+  it("are enforced by the database too, ignoring case", async () => {
+    await insertMember(holder.db, band.id, "Alex");
+    await expect(insertMember(holder.db, band.id, "ALEX")).rejects.toThrow();
+    // Other bands are separate.
+    const other = await insertBand(holder.db, leader.id, "Other Band");
+    await expect(insertMember(holder.db, other.id, "alex")).resolves.toBeTruthy();
+  });
+
+  it("turn a lost race into the friendly name-taken error", async () => {
+    const results = await Promise.all([joinBand(band.slug, "Alex"), joinBand(band.slug, "alex")]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    const failed = results.find((r) => !r.ok);
+    expect(failed).toEqual({ ok: false, error: expect.stringMatching(/already goes by that name/) });
+    expect(await holder.db.select().from(bandMembers)).toHaveLength(1);
+  });
+});

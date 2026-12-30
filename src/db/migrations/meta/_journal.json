@@ -57,6 +57,13 @@
       "when": 1791952481617,
       "tag": "0007_member_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798596217206,
+      "tag": "0008_band_member_name_unique",
+      "breakpoints": true
     }
   ]
 }
