@@ -51,7 +51,7 @@ export default async function AvailabilityPage({
           </div>
         </div>
       </header>
-      <main className="container max-w-3xl py-10">
+      <main id="main-content" className="container max-w-3xl py-10">
         <IosHomeScreenPrompt />
         {passkeyCount === 0 && (
           <PasskeyPrompt slug={slug} token={token} memberId={member.id} bandName={band.name} />
