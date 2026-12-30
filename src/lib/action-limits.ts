@@ -1,6 +1,6 @@
 // Rate limits for the public (no-login) Server Actions: joining a band,
-// getting a spot back with a recovery code or rejoin link, and passkey
-// sign-in. Clerk's own sign-in/sign-up endpoints are rate limited by Clerk
+// getting a spot back with a recovery code or rejoin link, passkey sign-in,
+// and saving availability. Clerk's own sign-in/sign-up endpoints are rate limited by Clerk
 // and are not wrapped here. See rate-limit.ts for the per-instance caveat.
 
 import { headers } from "next/headers";
@@ -30,6 +30,8 @@ export const ACTION_LIMITS = {
   rejoinPerIp: { limit: 10, windowMs: 10 * MINUTE },
   /** Passkey sign-in: options + verify count separately, so this is about 15 sign-ins. */
   passkeySignInPerIp: { limit: 30, windowMs: 10 * MINUTE },
+  /** Availability saves, per member. Saving is a button press, so this is far above normal use. */
+  availabilityPerMember: { limit: 60, windowMs: 10 * MINUTE },
 } as const;
 
 type LimitName = keyof typeof ACTION_LIMITS;
