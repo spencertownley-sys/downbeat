@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { hasClerkProvider } from "@/lib/auth-config";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -37,13 +35,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const content = (
-    <>
-      <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-      <Toaster />
-    </>
-  );
-
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen font-sans antialiased">
@@ -58,18 +49,9 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        {hasClerkProvider() ? (
-          <ClerkProvider
-            signInUrl="/login"
-            signUpUrl="/signup"
-            afterSignOutUrl="/"
-            appearance={{ variables: { colorPrimary: "hsl(258 90% 58%)" } }}
-          >
-            {content}
-          </ClerkProvider>
-        ) : (
-          content
-        )}
+        {/* ClerkProvider is added by the layouts that need it (see ClerkAppProvider). */}
+        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        <Toaster />
       </body>
     </html>
   );
