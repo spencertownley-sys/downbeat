@@ -73,7 +73,8 @@ email; they move to you the next time you load the dashboard.
 npm run db:migrate
 ```
 
-The Docker image runs migrations and the (idempotent) seed on every start.
+The Docker image runs migrations on every start. It never seeds in production
+(`NODE_ENV=production`, which the Dockerfile sets); seed by hand for local dev.
 
 ### 4. Seed (optional)
 
