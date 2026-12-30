@@ -105,3 +105,27 @@ describe("recovery rate limits", () => {
     expect(await passkeySignInOptions(band.slug)).toEqual({ ok: false, error: expect.stringMatching(TOO_MANY) });
   });
 });
+
+describe("joinBand per-band budget", () => {
+  it("isn't spent by failed joins", async () => {
+    await insertMember(holder.db, band.id, "Alex");
+    const { limit } = ACTION_LIMITS.joinPerBand;
+    // Rotating IPs, each repeating a taken name, past the per-band limit.
+    for (let i = 0; i < limit + 5; i++) {
+      holder.ip = `192.0.2.${i + 1}`;
+      const result = await joinBand(band.slug, "Alex");
+      expect(result).toEqual({ ok: false, error: expect.stringMatching(/already goes by that name/) });
+    }
+    holder.ip = "198.51.100.20";
+    expect((await joinBand(band.slug, "Jordan")).ok).toBe(true);
+  });
+
+  it("isn't spent by joins to a band that doesn't exist", async () => {
+    for (let i = 0; i < ACTION_LIMITS.joinPerBand.limit + 5; i++) {
+      holder.ip = `192.0.2.${i + 1}`;
+      expect((await joinBand("no-such-band", `Player ${i}`)).ok).toBe(false);
+    }
+    holder.ip = "198.51.100.20";
+    expect((await joinBand(band.slug, "Jordan")).ok).toBe(true);
+  });
+});

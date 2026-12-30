@@ -44,14 +44,16 @@ export async function joinBand(
     const cleanInstrument = cleanOptional(instrument, 60);
     const cleanContact = cleanOptional(contact, 120);
 
-    // The slug comes from the client: cap its length so junk slugs can't make huge limiter keys
-    // (real slugs are about 25 characters).
-    await enforceActionLimits(["joinPerIp", "joinPerBand"], { joinPerBand: String(slug).slice(0, 64) });
+    await enforceActionLimits(["joinPerIp"]);
 
     const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
     if (!band) throw new ValidationError("That link doesn't look right — check it and try again.");
 
     if (await nameTaken(band.id, trimmed)) throw new ValidationError(NAME_TAKEN);
+
+    // Charged only once a row is about to be added, so failed attempts (a taken name, a bad
+    // link) from one IP can't spend the band's budget and lock everyone else out.
+    await enforceActionLimits(["joinPerBand"], { joinPerBand: band.id });
 
     const recoveryCode = generateRecoveryCode();
     const [member] = await db
