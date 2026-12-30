@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { notFound } from "next/navigation";
 import { getMemberByToken } from "@/db/queries/members";
-import { getBandBySlug } from "@/db/queries/bands";
 import { getCurrentProfile } from "@/lib/auth";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { getDateColumns, getTimeSlots, describeSchedule, describeEvent } from "@/lib/band-settings";
@@ -10,12 +9,10 @@ import { AvailabilityEditor } from "@/components/availability/AvailabilityEditor
 import { PersonalLinkCard } from "@/components/availability/PersonalLinkCard";
 import { AccountClaimCard } from "@/components/availability/AccountClaimCard";
 import { ProfileEditor } from "@/components/availability/ProfileEditor";
-import { ForgetStaleLink } from "@/components/recovery/ForgetStaleLink";
 import { IosHomeScreenPrompt } from "@/components/recovery/IosHomeScreenPrompt";
 import { KeepAccessCard } from "@/components/recovery/KeepAccessCard";
 import { PasskeyPrompt } from "@/components/recovery/PasskeyPrompt";
 import { countPasskeys } from "@/lib/passkeys";
-import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -30,28 +27,8 @@ export default async function AvailabilityPage({
   const { slug, token } = await params;
   const context = await getMemberByToken(slug, token);
 
-  if (!context) {
-    const band = await getBandBySlug(slug);
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
-        <div className="mb-6">
-          <Logo />
-        </div>
-        <ForgetStaleLink slug={slug} token={token} />
-        <h1 className="text-xl font-semibold">That link doesn&apos;t work anymore</h1>
-        <p className="mt-2 max-w-sm text-muted-foreground">
-          {band
-            ? "Your personal link may have been replaced — for example, if you got back in on another device. Use your recovery code or passkey on the invite page, or ask your band leader for a rejoin link."
-            : "This event may have been removed."}
-        </p>
-        {band && (
-          <Button asChild className="mt-6">
-            <Link href={`/join/${slug}`}>Go to the {band.name} invite page</Link>
-          </Button>
-        )}
-      </div>
-    );
-  }
+  // not-found.tsx shows the "link doesn't work anymore" page, with a 404 status.
+  if (!context) notFound();
 
   const { band, member } = context;
   const authConfigured = isAuthConfigured();
