@@ -20,6 +20,8 @@ export interface GridCell {
 export interface GridHeader {
   key: string;
   primary: string;
+  /** Shorter form of `primary` for narrow screens, e.g. "5 PM" for "5:00 PM". */
+  compact?: string;
   secondary?: string;
   dayLabel?: string | null;
   /** Long form for tooltips, e.g. "Wed, Oct 15" or "Week of Oct 13". */
@@ -62,7 +64,12 @@ function slotLayout(dateColumns: DateColumn[], timeSlots: string[]): GridLayout 
         title: format(d, "EEE, MMM d"),
       };
     }),
-    rows: timeSlots.map((slot) => ({ key: slot, primary: formatTimeSlot(slot), title: formatTimeSlot(slot) })),
+    rows: timeSlots.map((slot) => ({
+      key: slot,
+      primary: formatTimeSlot(slot),
+      compact: compactTimeSlot(slot),
+      title: formatTimeSlot(slot),
+    })),
     cells: timeSlots.map((slot) =>
       dateColumns.map((col) => ({ date: col.date, slot, dayLabel: col.label }))
     ),
@@ -116,4 +123,20 @@ export function weekRangeLabel(weekStart: Date): string {
 export function calendarDayLabel(date: string): string {
   const d = parseISO(date);
   return d.getDate() === 1 ? format(d, "MMM d") : format(d, "d");
+}
+
+/** "5 PM" for 17:00 and "5:30 PM" for 17:30 — formatTimeSlot without the ":00". */
+export function compactTimeSlot(slot: string): string {
+  return formatTimeSlot(slot).replace(":00 ", " ");
+}
+
+/** Today's date (yyyy-MM-dd) in `timeZone`, falling back to UTC for an unknown zone. */
+export function todayInTimeZone(timeZone: string, now: Date = new Date()): string {
+  const fmt = (tz: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  try {
+    return fmt(timeZone);
+  } catch {
+    return fmt("UTC");
+  }
 }

@@ -123,6 +123,7 @@ export default async function AvailabilityPage({
           dateColumns={dateColumns}
           timeSlots={timeSlots}
           grid={member.grid}
+          timezone={band.timezone}
         />
       </main>
     </div>
