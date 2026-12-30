@@ -68,7 +68,8 @@ function slotLayout(dateColumns: DateColumn[], timeSlots: string[]): GridLayout 
       key: slot,
       primary: formatTimeSlot(slot),
       compact: compactTimeSlot(slot),
-      title: formatTimeSlot(slot),
+      // In a window that runs past midnight, the slots after it count toward the column's date.
+      title: slot < timeSlots[0] ? `${formatTimeSlot(slot)} (after midnight)` : formatTimeSlot(slot),
     })),
     cells: timeSlots.map((slot) =>
       dateColumns.map((col) => ({ date: col.date, slot, dayLabel: col.label }))

@@ -97,9 +97,10 @@ export function validateSettings(input: BandSettingsInput): string[] {
     if (
       timeRe.test(input.timeSlotStart ?? "") &&
       timeRe.test(input.timeSlotEnd ?? "") &&
-      input.timeSlotEnd <= input.timeSlotStart
+      input.timeSlotEnd === input.timeSlotStart
     ) {
-      errors.push("End time must be after start time.");
+      // An earlier end time is fine: the window runs past midnight.
+      errors.push("Start and end times can't be the same.");
     }
     if (!input.timeSlotMinutes || input.timeSlotMinutes < 5 || input.timeSlotMinutes > 480) {
       errors.push("Time slot length should be between 5 and 480 minutes.");

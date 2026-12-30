@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deleteBand } from "@/app/actions/bands";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
+import { toast } from "@/components/ui/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +17,19 @@ import {
 } from "@/components/ui/dialog";
 
 /** Band leader: permanently delete an event after a confirmation step. */
-export function DeleteBandButton({ bandId, bandName }: { bandId: string; bandName: string }) {
+export function DeleteBandButton({
+  bandId,
+  bandName,
+  variant = "destructive",
+  size,
+  className,
+}: {
+  bandId: string;
+  bandName: string;
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
+  className?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +45,8 @@ export function DeleteBandButton({ bandId, bandName }: { bandId: string; bandNam
       return;
     }
     setOpen(false);
+    // The toaster lives in the root layout, so this survives the move to the dashboard.
+    toast({ title: `Deleted “${bandName}”`, description: "The event and everyone's availability are gone." });
     router.push("/dashboard");
     router.refresh();
   }
@@ -46,7 +61,7 @@ export function DeleteBandButton({ bandId, bandName }: { bandId: string; bandNam
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="destructive">
+        <Button type="button" variant={variant} size={size} className={className}>
           <Trash2 className="h-4 w-4" />
           Delete event
         </Button>

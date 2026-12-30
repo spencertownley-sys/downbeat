@@ -122,14 +122,18 @@ export async function getBandForLeader(
   });
   if (!band) return null;
 
+  const dateColumns = getDateColumns(band, band.dayLabels);
+  const timeSlots = getTimeSlots(band);
+  const gridDates = new Set(dateColumns.map((c) => c.date));
+  const gridSlots = new Set(timeSlots);
+
   const members: MemberWithAvailability[] = band.members.map((m) => ({
     ...m,
     grid: buildMemberGrid(m.availability),
     lastAnsweredAt: latest(m.availability.map((a) => a.updatedAt)),
+    // Only answers on the current grid; ones hidden by a settings change don't count.
+    responseCount: m.availability.filter((a) => gridDates.has(a.date) && gridSlots.has(a.timeSlot)).length,
   }));
-
-  const dateColumns = getDateColumns(band, band.dayLabels);
-  const timeSlots = getTimeSlots(band);
 
   return {
     ...band,

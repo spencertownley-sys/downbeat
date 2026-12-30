@@ -51,6 +51,19 @@ describe("setAvailabilityBulk", () => {
     expect((await rows()).map((r) => r.timeSlot)).toEqual(["18:00"]);
   });
 
+  it("saves after-midnight slots under the evening's date", async () => {
+    await holder.db.update(bands).set({ timeSlotStart: "22:00", timeSlotEnd: "02:00" }).where(eq(bands.id, band.id));
+    const saved = await setAvailabilityBulk(band.slug, member.memberToken, [
+      { date: "2026-11-07", timeSlot: "01:00", status: "available" },
+    ]);
+    expect(saved).toEqual({ ok: true });
+    expect((await rows()).map((r) => `${r.date} ${r.timeSlot}`)).toEqual(["2026-11-07 01:00"]);
+    // 02:00 would end at 03:00, past the window.
+    expect(
+      (await setAvailabilityBulk(band.slug, member.memberToken, [{ date: "2026-11-07", timeSlot: "02:00", status: "maybe" }])).ok
+    ).toBe(false);
+  });
+
   it("fills every cell of the grid in one save", async () => {
     const cells = getDateColumns(band).flatMap((c) =>
       getTimeSlots(band).map((slot) => ({ date: c.date, timeSlot: slot, status: "preferred" as const }))

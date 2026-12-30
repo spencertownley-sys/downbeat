@@ -116,5 +116,17 @@ describe("todayInTimeZone", () => {
 
   it("falls back to UTC for an unknown zone", () => {
     expect(todayInTimeZone("Not/AZone", now)).toBe("2026-01-02");
+    });
+  });
+
+describe("buildGridLayout for a window past midnight", () => {
+  it("keeps after-midnight slots in the start date's column, in order", () => {
+    const layout = buildGridLayout(getDateColumns({ ...band, endDate: "2025-10-02" }), ["23:00", "00:00", "01:00"]);
+    expect(layout.rows.map((r) => r.title)).toEqual(["11:00 PM", "12:00 AM (after midnight)", "1:00 AM (after midnight)"]);
+    expect(layout.cells.map((row) => row.map((c) => `${c?.date} ${c?.slot}`))).toEqual([
+      ["2025-10-01 23:00", "2025-10-02 23:00"],
+      ["2025-10-01 00:00", "2025-10-02 00:00"],
+      ["2025-10-01 01:00", "2025-10-02 01:00"],
+    ]);
   });
 });
