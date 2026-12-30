@@ -6,6 +6,7 @@ import { bandMembers, bands } from "@/db/schema";
 import { requireProfile, toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
 import { enforceActionLimits } from "@/lib/action-limits";
+import { isUuid } from "@/lib/uuid";
 import {
   createRejoinLink,
   issueRecoveryCode,
@@ -55,6 +56,7 @@ export async function createMemberRejoinLink(
 ): Promise<ActionResult<{ path: string; expiresAt: string }>> {
   try {
     const profile = await requireProfile();
+    if (!isUuid(bandId) || !isUuid(memberId)) throw new ValidationError("Member not found.");
     const [member] = await db
       .select({ id: bandMembers.id })
       .from(bandMembers)
@@ -76,6 +78,7 @@ export async function newRecoveryCode(
   token: string
 ): Promise<ActionResult<{ recoveryCode: string }>> {
   try {
+    if (!isUuid(token)) throw new ValidationError("That link doesn't look right.");
     const [member] = await db
       .select({ id: bandMembers.id })
       .from(bandMembers)

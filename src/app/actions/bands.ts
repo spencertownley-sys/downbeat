@@ -8,6 +8,7 @@ import { generateSlug } from "@/lib/slug";
 import { requireProfile, toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
 import { validateSettings, type BandSettingsInput } from "@/lib/band-validation";
+import { isUuid } from "@/lib/uuid";
 import type { Band } from "@/types";
 
 export type { BandSettingsInput };
@@ -62,6 +63,7 @@ export async function updateBandSettings(
 ): Promise<ActionResult<Band>> {
   try {
     const profile = await requireProfile();
+    if (!isUuid(bandId)) throw new ValidationError("Event not found.");
     const errors = validateSettings(input);
     if (errors.length > 0) throw new ValidationError(errors[0]);
 
@@ -83,6 +85,7 @@ export async function updateBandSettings(
 export async function deleteBand(bandId: string): Promise<ActionResult> {
   try {
     const profile = await requireProfile();
+    if (!isUuid(bandId)) throw new ValidationError("Event not found.");
     const deleted = await db
       .delete(bands)
       .where(and(eq(bands.id, bandId), eq(bands.leaderId, profile.id)))
@@ -97,6 +100,7 @@ export async function deleteBand(bandId: string): Promise<ActionResult> {
 
 async function requireLeaderBand(bandId: string) {
   const profile = await requireProfile();
+  if (!isUuid(bandId)) throw new ValidationError("Event not found.");
   const band = await db.query.bands.findFirst({
     where: and(eq(bands.id, bandId), eq(bands.leaderId, profile.id)),
   });
@@ -137,6 +141,7 @@ export async function addDayLabel(
 export async function removeDayLabel(bandId: string, date: string): Promise<ActionResult> {
   try {
     const band = await requireLeaderBand(bandId);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ValidationError("Invalid date.");
     await db
       .delete(bandDayLabels)
       .where(and(eq(bandDayLabels.bandId, band.id), eq(bandDayLabels.date, date)));

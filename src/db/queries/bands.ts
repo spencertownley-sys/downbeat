@@ -3,6 +3,7 @@ import { bands, bandMembers } from "@/db/schema";
 import { and, eq, count } from "drizzle-orm";
 import { getDateColumns, getTimeSlots } from "@/lib/band-settings";
 import type { AvailabilityStatus } from "@/lib/constants";
+import { isUuid } from "@/lib/uuid";
 import type {
   AggregateGrid,
   Band,
@@ -102,6 +103,7 @@ export async function getBandForLeader(
   bandId: string,
   leaderId: string
 ): Promise<BandWithAvailability | null> {
+  if (!isUuid(bandId)) return null;
   const band = await db.query.bands.findFirst({
     where: and(eq(bands.id, bandId), eq(bands.leaderId, leaderId)),
     with: {
@@ -135,6 +137,7 @@ export async function getBandSettingsForLeader(
   bandId: string,
   leaderId: string
 ): Promise<Band | null> {
+  if (!isUuid(bandId)) return null;
   const band = await db.query.bands.findFirst({
     where: and(eq(bands.id, bandId), eq(bands.leaderId, leaderId)),
   });

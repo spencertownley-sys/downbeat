@@ -10,6 +10,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { generateRecoveryCode, hashRecoveryCode } from "@/lib/recovery";
 import { enforceActionLimits } from "@/lib/action-limits";
+import { isUuid } from "@/lib/uuid";
 
 const NAME_TAKEN =
   "Someone in this band already goes by that name. If that's you, get back in with your recovery code or passkey below, or ask your band leader for a rejoin link. Otherwise, add a last initial.";
@@ -100,6 +101,7 @@ export async function updateMemberProfile(
     const cleanInstrument = cleanOptional(fields.instrument, 60);
     const cleanContact = cleanOptional(fields.contact, 120);
 
+    if (!isUuid(token)) throw new ValidationError("That link doesn't look right.");
     const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
     if (!band) throw new ValidationError("That link doesn't look right.");
 
@@ -141,6 +143,7 @@ export async function claimMemberRow(slug: string, token: string): Promise<Actio
     const profile = await getCurrentProfile();
     if (!profile) throw new ValidationError("Sign in first, then try again.");
 
+    if (!isUuid(token)) throw new ValidationError("That link doesn't look right.");
     const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
     if (!band) throw new ValidationError("That link doesn't look right.");
     const member = await db.query.bandMembers.findFirst({

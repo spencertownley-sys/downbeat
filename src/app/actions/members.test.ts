@@ -148,3 +148,12 @@ describe("recovery actions", () => {
     expect(await createMemberRejoinLink(band.id, alex.id)).toEqual({ ok: false, error: "You must be signed in." });
   });
 });
+
+describe("malformed ids", () => {
+  it("get a clear error instead of a database failure", async () => {
+    const badLink = { ok: false, error: "That link doesn't look right." };
+    expect(await updateMemberProfile(band.slug, "nope", { name: "Alex" })).toEqual(badLink);
+    expect(await newRecoveryCode(band.slug, "nope")).toEqual(badLink);
+    expect(await createMemberRejoinLink("new", "nope")).toEqual({ ok: false, error: "Member not found." });
+  });
+});

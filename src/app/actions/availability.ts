@@ -7,6 +7,7 @@ import { availability, bandMembers, bands } from "@/db/schema";
 import { AVAILABILITY_STATUSES, type AvailabilityStatus } from "@/lib/constants";
 import { toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
+import { isUuid } from "@/lib/uuid";
 
 export interface AvailabilityUpdate {
   date: string; // yyyy-MM-dd
@@ -16,6 +17,7 @@ export interface AvailabilityUpdate {
 }
 
 async function requireMember(slug: string, token: string) {
+  if (!isUuid(token)) throw new ValidationError("That link doesn't look right.");
   const band = await db.query.bands.findFirst({ where: eq(bands.slug, slug) });
   if (!band) throw new ValidationError("That link doesn't look right.");
   const member = await db.query.bandMembers.findFirst({
