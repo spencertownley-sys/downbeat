@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { bands, bandDayLabels } from "@/db/schema";
+import { availability, bands, bandDayLabels, bandMembers } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { generateSlug } from "@/lib/slug";
 import { requireProfile, toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
 import { MAX_DAY_LABEL_LENGTH, validateSettings, type BandSettingsInput } from "@/lib/band-validation";
-import { getDateColumns } from "@/lib/band-settings";
+import { getDateColumns, getTimeSlots } from "@/lib/band-settings";
 import { isUuid } from "@/lib/uuid";
 import type { Band } from "@/types";
 
@@ -155,6 +155,71 @@ export async function removeDayLabel(bandId: string, date: string): Promise<Acti
       .where(and(eq(bandDayLabels.bandId, band.id), eq(bandDayLabels.date, date)));
     revalidatePath(`/dashboard/bands/${bandId}`);
     return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+/** Band leader: remove a member from the event. Their availability, passkeys and links go with them. */
+export async function removeMember(bandId: string, memberId: string): Promise<ActionResult> {
+  try {
+    const band = await requireLeaderBand(bandId);
+    if (!isUuid(memberId)) throw new ValidationError("Member not found.");
+    const deleted = await db
+      .delete(bandMembers)
+      .where(and(eq(bandMembers.id, memberId), eq(bandMembers.bandId, band.id)))
+      .returning({ id: bandMembers.id });
+    if (deleted.length === 0) throw new ValidationError("Member not found.");
+    revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/bands/${bandId}`);
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+type GridShape = Pick<
+  Band,
+  "scheduleType" | "startDate" | "endDate" | "activeDays" | "timeSlotStart" | "timeSlotEnd" | "timeSlotMinutes"
+>;
+
+function gridCells(shape: GridShape): { dates: Set<string>; slots: Set<string> } {
+  return { dates: new Set(getDateColumns(shape).map((c) => c.date)), slots: new Set(getTimeSlots(shape)) };
+}
+
+/**
+ * Band leader, before saving new settings: how many saved answers that show
+ * on the grid now would fall outside the proposed grid (and from how many
+ * members). Nothing is deleted — the rows come back if the grid does.
+ */
+export async function previewHiddenResponses(
+  bandId: string,
+  input: BandSettingsInput
+): Promise<ActionResult<{ responses: number; members: number }>> {
+  try {
+    const band = await requireLeaderBand(bandId);
+    const errors = validateSettings(input);
+    if (errors.length > 0) throw new ValidationError(errors[0]);
+
+    const current = gridCells(band);
+    const proposed = gridCells(input);
+    const rows = await db
+      .select({ memberId: availability.memberId, date: availability.date, timeSlot: availability.timeSlot })
+      .from(availability)
+      .innerJoin(bandMembers, eq(bandMembers.id, availability.memberId))
+      .where(eq(bandMembers.bandId, band.id));
+
+    let responses = 0;
+    const members = new Set<string>();
+    for (const row of rows) {
+      const visibleNow = current.dates.has(row.date) && current.slots.has(row.timeSlot);
+      const visibleAfter = proposed.dates.has(row.date) && proposed.slots.has(row.timeSlot);
+      if (visibleNow && !visibleAfter) {
+        responses += 1;
+        members.add(row.memberId);
+      }
+    }
+    return { ok: true, data: { responses, members: members.size } };
   } catch (err) {
     return toActionError(err);
   }

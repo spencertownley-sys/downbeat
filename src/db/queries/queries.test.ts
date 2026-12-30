@@ -59,6 +59,20 @@ describe("getBandForLeader", () => {
     expect(jordan).toBeTruthy();
   });
 
+  it("counts each member's answers on the current grid only", async () => {
+    const alex = await insertMember(holder.db, band.id, "Alex");
+    await insertMember(holder.db, band.id, "Jordan");
+    await holder.db.insert(availability).values([
+      { memberId: alex.id, date: "2026-11-01", timeSlot: "17:00", status: "available" },
+      { memberId: alex.id, date: "2026-11-02", timeSlot: "18:00", status: "maybe" },
+      // Outside the 17:00–22:00 window, and outside the date range: hidden, not counted.
+      { memberId: alex.id, date: "2026-11-02", timeSlot: "08:00", status: "maybe" },
+      { memberId: alex.id, date: "2026-12-15", timeSlot: "17:00", status: "maybe" },
+    ]);
+    const detail = await getBandForLeader(band.id, leader.id);
+    expect(Object.fromEntries(detail!.members.map((m) => [m.name, m.responseCount]))).toEqual({ Alex: 2, Jordan: 0 });
+  });
+
   it("skips the aggregate when nobody has joined", async () => {
     expect((await getBandForLeader(band.id, leader.id))!.aggregate).toEqual({});
   });
