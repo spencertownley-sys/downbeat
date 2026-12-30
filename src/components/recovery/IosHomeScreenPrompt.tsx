@@ -47,7 +47,7 @@ export function IosHomeScreenPrompt() {
   if (!visible) return null;
 
   return (
-    <div className="relative mb-6 rounded-xl border bg-card p-4 pr-10 text-sm shadow-sm">
+    <div className="relative rounded-xl border bg-card p-4 pr-10 text-sm shadow-sm">
       <p className="font-medium">Add Downbeat to your Home Screen</p>
       <p className="mt-1 text-muted-foreground">
         Safari erases website data if you don&apos;t visit for 7 days, which would make this phone forget
