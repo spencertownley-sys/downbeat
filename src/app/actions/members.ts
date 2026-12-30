@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { bandMembers, bands } from "@/db/schema";
-import { and, eq, ilike, ne } from "drizzle-orm";
+import { and, eq, ilike, isNull, ne, or } from "drizzle-orm";
 import { toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
 import { getCurrentProfile } from "@/lib/auth";
@@ -150,8 +150,22 @@ export async function claimMemberRow(slug: string, token: string): Promise<Actio
       where: and(eq(bandMembers.memberToken, token), eq(bandMembers.bandId, band.id)),
     });
     if (!member) throw new ValidationError("That link doesn't look right.");
+    if (member.profileId && member.profileId !== profile.id) {
+      throw new ValidationError("This spot is already linked to a different account.");
+    }
 
-    await db.update(bandMembers).set({ profileId: profile.id }).where(eq(bandMembers.id, member.id));
+    // Conditional, so two accounts racing to claim the same row can't both win.
+    const [claimed] = await db
+      .update(bandMembers)
+      .set({ profileId: profile.id })
+      .where(
+        and(
+          eq(bandMembers.id, member.id),
+          or(isNull(bandMembers.profileId), eq(bandMembers.profileId, profile.id))
+        )
+      )
+      .returning({ id: bandMembers.id });
+    if (!claimed) throw new ValidationError("This spot is already linked to a different account.");
 
     revalidatePath(`/a/${slug}/${token}`);
     return { ok: true };

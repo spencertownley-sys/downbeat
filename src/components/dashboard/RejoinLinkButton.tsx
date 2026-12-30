@@ -47,7 +47,7 @@ export function RejoinLinkButton({ bandId, memberId, memberName }: { bandId: str
             <CopyLinkButton path={path} />
             <p className="text-xs text-muted-foreground">
               Send this to {memberName} only. It works once and expires in 24 hours. Opening it moves
-              them to their new device, and their old link stops working.
+              them to their new device. Their old link, passkeys and account link stop working.
             </p>
           </>
         ) : (

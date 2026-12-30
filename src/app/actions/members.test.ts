@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { bandMembers } from "@/db/schema";
+import { bandMembers, profiles } from "@/db/schema";
 import { createTestDb, getMember, insertBand, insertMember, insertPreClerkLeader, resetTestDb, type TestDb } from "@/test/db";
 
 const holder = vi.hoisted(() => ({ db: null as unknown as TestDb, profile: null as unknown }));
@@ -11,7 +11,7 @@ vi.mock("@/db", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getCurrentProfile: async () => holder.profile }));
 
-const { joinBand, updateMemberProfile } = await import("./members");
+const { claimMemberRow, joinBand, updateMemberProfile } = await import("./members");
 const { createMemberRejoinLink, newRecoveryCode, recoverMember, spendRejoinLink } = await import("./recovery");
 const { hashRecoveryCode } = await import("@/lib/recovery");
 const { resetRateLimits } = await import("@/lib/rate-limit");
@@ -155,5 +155,36 @@ describe("malformed ids", () => {
     expect(await updateMemberProfile(band.slug, "nope", { name: "Alex" })).toEqual(badLink);
     expect(await newRecoveryCode(band.slug, "nope")).toEqual(badLink);
     expect(await createMemberRejoinLink("new", "nope")).toEqual({ ok: false, error: "Member not found." });
+  });
+});
+
+describe("claimMemberRow", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test");
+    vi.stubEnv("CLERK_SECRET_KEY", "sk_test");
+    return () => vi.unstubAllEnvs();
+  });
+
+  it("links the row to the signed-in account, and again for the same account", async () => {
+    const alex = await insertMember(holder.db, band.id, "Alex");
+
+    expect(await claimMemberRow(band.slug, alex.memberToken)).toEqual({ ok: true });
+    expect(await claimMemberRow(band.slug, alex.memberToken)).toEqual({ ok: true });
+    expect((await getMember(holder.db, alex.id)).profileId).toBe(leader.id);
+  });
+
+  it("won't move a row that's linked to a different account", async () => {
+    const alex = await insertMember(holder.db, band.id, "Alex");
+    await claimMemberRow(band.slug, alex.memberToken);
+    const [other] = await holder.db
+      .insert(profiles)
+      .values({ id: crypto.randomUUID(), fullName: "Someone Else" })
+      .returning();
+    holder.profile = other;
+
+    const result = await claimMemberRow(band.slug, alex.memberToken);
+
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/different account/) });
+    expect((await getMember(holder.db, alex.id)).profileId).toBe(leader.id);
   });
 });

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { memberRejoinLinks } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { bandMembers, memberPasskeys, memberRejoinLinks } from "@/db/schema";
 import {
   createTestDb,
   getMember,
@@ -218,5 +219,52 @@ describe("rejoin links", () => {
 
     expect((await getMember(holder.db, jordan.id)).memberToken).toBe(jordan.memberToken);
     expect(await holder.db.select().from(memberRejoinLinks)).toHaveLength(2);
+  });
+});
+
+describe("moving to a new device", () => {
+  async function linkAccountAndPasskey(memberId: string, leaderId: string) {
+    await holder.db.update(bandMembers).set({ profileId: leaderId }).where(eq(bandMembers.id, memberId));
+    await holder.db.insert(memberPasskeys).values({ memberId, credentialId: `cred-${memberId}`, publicKey: "pk" });
+  }
+  async function passkeysOf(memberId: string) {
+    return holder.db.select().from(memberPasskeys).where(eq(memberPasskeys.memberId, memberId));
+  }
+
+  it("with a recovery code removes the old passkeys and account link", async () => {
+    const code = generateRecoveryCode();
+    const alex = await insertMember(holder.db, band.id, "Alex", hashRecoveryCode(code));
+    const jordan = await insertMember(holder.db, band.id, "Jordan");
+    await linkAccountAndPasskey(alex.id, band.leaderId);
+    await linkAccountAndPasskey(jordan.id, band.leaderId);
+
+    expect(await recoverWithCode(band.slug, code)).not.toBeNull();
+
+    expect(await passkeysOf(alex.id)).toHaveLength(0);
+    expect((await getMember(holder.db, alex.id)).profileId).toBeNull();
+    // Nobody else is affected.
+    expect(await passkeysOf(jordan.id)).toHaveLength(1);
+    expect((await getMember(holder.db, jordan.id)).profileId).toBe(band.leaderId);
+  });
+
+  it("with a rejoin link removes the old passkeys and account link", async () => {
+    const alex = await insertMember(holder.db, band.id, "Alex");
+    await linkAccountAndPasskey(alex.id, band.leaderId);
+    const { token } = await createRejoinLink(alex.id);
+
+    expect((await redeemRejoinLink(token)).ok).toBe(true);
+
+    expect(await passkeysOf(alex.id)).toHaveLength(0);
+    expect((await getMember(holder.db, alex.id)).profileId).toBeNull();
+  });
+
+  it("leaves passkeys alone when the code is wrong", async () => {
+    const alex = await insertMember(holder.db, band.id, "Alex", hashRecoveryCode(generateRecoveryCode()));
+    await linkAccountAndPasskey(alex.id, band.leaderId);
+
+    expect(await recoverWithCode(band.slug, generateRecoveryCode())).toBeNull();
+
+    expect(await passkeysOf(alex.id)).toHaveLength(1);
+    expect((await getMember(holder.db, alex.id)).profileId).toBe(band.leaderId);
   });
 });

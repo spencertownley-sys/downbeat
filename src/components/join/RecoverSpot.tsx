@@ -54,7 +54,7 @@ export function RecoverSpot({ slug, open, onOpenChange }: { slug: string; open: 
     return (
       <div className="space-y-4">
         <p className="text-sm">
-          You&apos;re back in. Your old code no longer works — here&apos;s your new one.
+          You&apos;re back in on this device. Your old link, old code and saved passkeys no longer work — here&apos;s your new code.
         </p>
         <RecoveryCodeNotice code={recovered.recoveryCode} />
         <Button className="w-full" onClick={() => router.push(`/a/${slug}/${recovered.token}`)}>

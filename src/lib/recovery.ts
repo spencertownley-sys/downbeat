@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { bandMembers, bands, memberRejoinLinks } from "@/db/schema";
+import { bandMembers, bands, memberPasskeys, memberRejoinLinks } from "@/db/schema";
 
 export const REJOIN_LINK_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -51,6 +51,8 @@ export async function issueRecoveryCode(memberId: string): Promise<string> {
  * Moves a member onto this device using their recovery code. Their old link
  * and old code stop working, and a new code is issued. The code check and the
  * swap are one UPDATE, so the same code can't be redeemed twice concurrently.
+ * Everything else that let someone in as this member goes too (see
+ * `cutOffOldAccess`), so whoever held the old link is locked out.
  */
 export async function recoverWithCode(slug: string, code: string): Promise<Reclaimed | null> {
   const normalized = normalizeRecoveryCode(code);
@@ -61,11 +63,20 @@ export async function recoverWithCode(slug: string, code: string): Promise<Recla
 
   const token = crypto.randomUUID();
   const recoveryCode = generateRecoveryCode();
-  const [member] = await db
-    .update(bandMembers)
-    .set({ memberToken: token, recoveryCodeHash: hashRecoveryCode(recoveryCode), lastSeenAt: new Date() })
-    .where(and(eq(bandMembers.bandId, band.id), eq(bandMembers.recoveryCodeHash, sha256(normalized))))
-    .returning();
+  const member = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(bandMembers)
+      .set({
+        memberToken: token,
+        recoveryCodeHash: hashRecoveryCode(recoveryCode),
+        profileId: null,
+        lastSeenAt: new Date(),
+      })
+      .where(and(eq(bandMembers.bandId, band.id), eq(bandMembers.recoveryCodeHash, sha256(normalized))))
+      .returning();
+    if (updated) await cutOffOldAccess(tx, updated.id);
+    return updated;
+  });
   if (!member) return null;
 
   return { slug, token, memberName: member.name, recoveryCode };
@@ -87,6 +98,19 @@ export async function createRejoinLink(
     await tx.insert(memberRejoinLinks).values({ memberId, tokenHash: sha256(token), expiresAt, createdAt: now });
   });
   return { token, expiresAt };
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * When a member moves to a new device their token is replaced; this removes
+ * the other ways back in as that member, so a leaked old link (or whoever
+ * holds the old device) can't keep access: saved passkeys are deleted. The
+ * caller clears `profile_id` in the same UPDATE that swaps the token, so an
+ * account that linked the row from the old link loses it as well.
+ */
+async function cutOffOldAccess(tx: Tx, memberId: string): Promise<void> {
+  await tx.delete(memberPasskeys).where(eq(memberPasskeys.memberId, memberId));
 }
 
 export type RejoinLinkProblem = "invalid" | "expired" | "used";
@@ -123,7 +147,8 @@ export async function getRejoinLinkStatus(token: string, now: Date = new Date())
 
 /**
  * Spends a rejoin link: moves the member onto this device with a new token
- * and a new recovery code. Marking the link used is conditional on it being
+ * and a new recovery code, cutting off their old link, passkeys and linked
+ * account. Marking the link used is conditional on it being
  * unused and unexpired, so two concurrent redemptions can't both succeed.
  */
 export async function redeemRejoinLink(
@@ -151,8 +176,9 @@ export async function redeemRejoinLink(
     const recoveryCode = generateRecoveryCode();
     await tx
       .update(bandMembers)
-      .set({ memberToken: newToken, recoveryCodeHash: hashRecoveryCode(recoveryCode), lastSeenAt: now })
+      .set({ memberToken: newToken, recoveryCodeHash: hashRecoveryCode(recoveryCode), profileId: null, lastSeenAt: now })
       .where(eq(bandMembers.id, spent.memberId));
+    await cutOffOldAccess(tx, spent.memberId);
 
     return { ok: true as const, slug: row.slug, token: newToken, memberName: row.memberName, recoveryCode };
   });

@@ -34,8 +34,8 @@ export function RejoinConfirm({ token, memberName }: { token: string; memberName
     return (
       <div className="space-y-4 text-left">
         <p className="text-sm">
-          You&apos;re back in on this device. Your old link and old recovery code no longer work — here&apos;s
-          your new code.
+          You&apos;re back in on this device. Your old link, old recovery code and saved passkeys no longer
+          work — here&apos;s your new code.
         </p>
         <RecoveryCodeNotice code={done.recoveryCode} />
         <Button className="w-full" onClick={() => router.push(`/a/${done.slug}/${done.token}`)}>
@@ -52,7 +52,7 @@ export function RejoinConfirm({ token, memberName }: { token: string; memberName
       </Button>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <p className="text-xs text-muted-foreground">
-        This moves you to this device. Your old link will stop working.
+        This moves you to this device. Your old link and any saved passkeys will stop working.
       </p>
     </div>
   );
