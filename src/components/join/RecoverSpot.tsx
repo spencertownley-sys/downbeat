@@ -8,18 +8,30 @@ import { recoverMember } from "@/app/actions/recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RecoveryCodeNotice } from "@/components/recovery/RecoveryCodeNotice";
 import { rememberMember } from "@/components/recovery/member-storage";
 import { signInWithSavedPasskey } from "@/components/recovery/passkey-client";
 
-/** "Already joined on another device?" — passkey sign-in or a recovery code. */
-export function RecoverSpot({ slug, open, onOpenChange }: { slug: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+/**
+ * "Already joined on another device?" — passkey sign-in or a recovery code.
+ * A code recovery hands the new code to `onRecovered`; the parent shows it in
+ * place of the whole join form.
+ */
+export function RecoverSpot({
+  slug,
+  open,
+  onOpenChange,
+  onRecovered,
+}: {
+  slug: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRecovered: (recovered: { token: string; recoveryCode: string }) => void;
+}) {
   const router = useRouter();
   const [canUsePasskey, setCanUsePasskey] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"passkey" | "code" | null>(null);
-  const [recovered, setRecovered] = useState<{ token: string; recoveryCode: string } | null>(null);
 
   useEffect(() => setCanUsePasskey(browserSupportsWebAuthn()), []);
 
@@ -47,21 +59,7 @@ export function RecoverSpot({ slug, open, onOpenChange }: { slug: string; open: 
       return;
     }
     rememberMember(slug, result.data.token, result.data.memberName);
-    setRecovered({ token: result.data.token, recoveryCode: result.data.recoveryCode });
-  }
-
-  if (recovered) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm">
-          You&apos;re back in. Your old code no longer works — here&apos;s your new one.
-        </p>
-        <RecoveryCodeNotice code={recovered.recoveryCode} />
-        <Button className="w-full" onClick={() => router.push(`/a/${slug}/${recovered.token}`)}>
-          I saved it — continue
-        </Button>
-      </div>
-    );
+    onRecovered({ token: result.data.token, recoveryCode: result.data.recoveryCode });
   }
 
   if (!open) {
