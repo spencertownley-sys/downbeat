@@ -92,4 +92,12 @@ describe("time window", () => {
       expect.stringMatching(/shorter than one time slot/),
     ]);
   });
+
+  it("can run past midnight, but can't start and end at the same time", () => {
+    expect(errorsFor({ timeSlotStart: "20:00", timeSlotEnd: "02:00", timeSlotMinutes: 60 })).toEqual([]);
+    expect(errorsFor({ timeSlotStart: "17:00", timeSlotEnd: "00:00", timeSlotMinutes: 60 })).toEqual([]);
+    expect(errorsFor({ timeSlotStart: "20:00", timeSlotEnd: "20:00", timeSlotMinutes: 60 })).toEqual([
+      "Start and end times can't be the same.",
+    ]);
+  });
 });

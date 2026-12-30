@@ -62,7 +62,12 @@ function slotLayout(dateColumns: DateColumn[], timeSlots: string[]): GridLayout 
         title: format(d, "EEE, MMM d"),
       };
     }),
-    rows: timeSlots.map((slot) => ({ key: slot, primary: formatTimeSlot(slot), title: formatTimeSlot(slot) })),
+    rows: timeSlots.map((slot) => ({
+      key: slot,
+      primary: formatTimeSlot(slot),
+      // In a window that runs past midnight, the slots after it count toward the column's date.
+      title: slot < timeSlots[0] ? `${formatTimeSlot(slot)} (after midnight)` : formatTimeSlot(slot),
+    })),
     cells: timeSlots.map((slot) =>
       dateColumns.map((col) => ({ date: col.date, slot, dayLabel: col.label }))
     ),

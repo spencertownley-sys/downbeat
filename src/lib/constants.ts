@@ -56,7 +56,9 @@ export const ALL_DAY_SLOT = "all_day";
 /**
  * Generates ["17:00", "18:00", ...] stepMinutes apart, keeping only slots that
  * end by `endHHMM` (45-minute slots from 17:00 to 22:00 stop at 20:45, since a
- * 21:30 slot would run to 22:15).
+ * 21:30 slot would run to 22:15). An end at or before the start means the
+ * window runs past midnight: 20:00–02:00 gives 20:00 … 01:00, and those
+ * after-midnight slots belong to the start date's column.
  */
 export function generateTimeSlots(
   startHHMM: string,
@@ -66,7 +68,9 @@ export function generateTimeSlots(
   const [startH, startM] = startHHMM.split(":").map(Number);
   const [endH, endM] = endHHMM.split(":").map(Number);
   const startTotal = startH * 60 + startM;
-  const endTotal = endH * 60 + endM;
+  let endTotal = endH * 60 + endM;
+  if (endTotal === startTotal) return [];
+  if (endTotal < startTotal) endTotal += 24 * 60;
   const step = stepMinutes > 0 ? stepMinutes : 30;
 
   const slots: string[] = [];
@@ -76,6 +80,12 @@ export function generateTimeSlots(
     slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
   }
   return slots;
+}
+
+/** Does this time window run past midnight (e.g. 20:00–02:00)? */
+export function crossesMidnight(startHHMM: string, endHHMM: string): boolean {
+  const hhmm = /^\d{2}:\d{2}$/;
+  return hhmm.test(startHHMM) && hhmm.test(endHHMM) && endHHMM < startHHMM;
 }
 
 /** "17:00" -> "5:00 PM" */
