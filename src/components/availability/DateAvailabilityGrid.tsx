@@ -282,7 +282,7 @@ export function DateAvailabilityGrid({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="relative overflow-x-auto rounded-lg border">
         <div
           className="grid select-none"
           style={{

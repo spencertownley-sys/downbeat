@@ -83,7 +83,11 @@ export async function updateBandSettings(
 export async function deleteBand(bandId: string): Promise<ActionResult> {
   try {
     const profile = await requireProfile();
-    await db.delete(bands).where(and(eq(bands.id, bandId), eq(bands.leaderId, profile.id)));
+    const deleted = await db
+      .delete(bands)
+      .where(and(eq(bands.id, bandId), eq(bands.leaderId, profile.id)))
+      .returning({ id: bands.id });
+    if (deleted.length === 0) throw new ValidationError("Event not found.");
     revalidatePath("/dashboard");
     return { ok: true };
   } catch (err) {
