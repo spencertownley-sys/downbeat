@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getDateColumns } from "@/lib/band-settings";
 import { ALL_DAY_SLOT } from "@/lib/constants";
-import { buildGridLayout, calendarDayLabel, weekRangeLabel } from "./grid-layout";
+import { buildGridLayout, calendarDayLabel, compactTimeSlot, todayInTimeZone, weekRangeLabel } from "./grid-layout";
 import { parseISO } from "date-fns";
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -94,5 +94,27 @@ describe("labels", () => {
   it("shows the month only on the 1st", () => {
     expect(calendarDayLabel("2025-11-01")).toBe("Nov 1");
     expect(calendarDayLabel("2025-11-14")).toBe("14");
+  });
+});
+
+describe("compactTimeSlot", () => {
+  it("drops :00 but keeps other minutes", () => {
+    expect(compactTimeSlot("17:00")).toBe("5 PM");
+    expect(compactTimeSlot("09:30")).toBe("9:30 AM");
+    expect(compactTimeSlot("00:00")).toBe("12 AM");
+  });
+});
+
+describe("todayInTimeZone", () => {
+  // 03:30 UTC on Jan 2 is still Jan 1 in New York and already Jan 2 in Tokyo.
+  const now = new Date("2026-01-02T03:30:00Z");
+
+  it("uses the band's timezone, not UTC", () => {
+    expect(todayInTimeZone("America/New_York", now)).toBe("2026-01-01");
+    expect(todayInTimeZone("Asia/Tokyo", now)).toBe("2026-01-02");
+  });
+
+  it("falls back to UTC for an unknown zone", () => {
+    expect(todayInTimeZone("Not/AZone", now)).toBe("2026-01-02");
   });
 });

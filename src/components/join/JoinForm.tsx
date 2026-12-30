@@ -19,7 +19,8 @@ export function JoinForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [returning, setReturning] = useState<{ token: string; name: string } | null>(null);
-  const [joined, setJoined] = useState<{ token: string; recoveryCode: string } | null>(null);
+  /** Set after joining or recovering with a code: the new member link and its one-time recovery code. */
+  const [joined, setJoined] = useState<{ token: string; recoveryCode: string; recovered: boolean } | null>(null);
   const [recoverOpen, setRecoverOpen] = useState(false);
 
   useEffect(() => {
@@ -38,13 +39,17 @@ export function JoinForm({ slug }: { slug: string }) {
       return;
     }
     rememberMember(slug, result.data.token, result.data.memberName);
-    setJoined({ token: result.data.token, recoveryCode: result.data.recoveryCode });
+    setJoined({ token: result.data.token, recoveryCode: result.data.recoveryCode, recovered: false });
   }
 
   if (joined) {
     return (
       <div className="space-y-4">
-        <p className="text-sm">You&apos;re in! One quick thing before you mark your availability:</p>
+        <p className="text-sm">
+          {joined.recovered
+            ? "You're back in on this device. Your old link, old code and saved passkeys no longer work — here's your new code."
+            : "You're in! One quick thing before you mark your availability:"}
+        </p>
         <RecoveryCodeNotice code={joined.recoveryCode} />
         <Button className="w-full" onClick={() => router.push(`/a/${slug}/${joined.token}`)}>
           I saved it — continue
@@ -75,6 +80,9 @@ export function JoinForm({ slug }: { slug: string }) {
 
       {!returning && (
         <form onSubmit={handleSubmit} className="space-y-4">
+          <p className="text-center text-sm text-muted-foreground">
+            What&apos;s your name? We&apos;ll remember you next time.
+          </p>
           <div className="space-y-2">
             <Label htmlFor="name">Your name</Label>
             <Input
@@ -115,7 +123,12 @@ export function JoinForm({ slug }: { slug: string }) {
         </form>
       )}
 
-      <RecoverSpot slug={slug} open={recoverOpen} onOpenChange={setRecoverOpen} />
+      <RecoverSpot
+        slug={slug}
+        open={recoverOpen}
+        onOpenChange={setRecoverOpen}
+        onRecovered={(recovered) => setJoined({ ...recovered, recovered: true })}
+      />
     </div>
   );
 }
