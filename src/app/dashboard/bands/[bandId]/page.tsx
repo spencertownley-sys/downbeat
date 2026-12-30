@@ -68,6 +68,7 @@ export default async function BandDetailPage({ params }: { params: Promise<{ ban
             bandId={band.id}
             minDate={band.startDate}
             maxDate={band.endDate}
+            activeDays={band.activeDays ?? [0, 1, 2, 3, 4, 5, 6]}
             dayLabels={band.dayLabels}
           />
         </CardContent>

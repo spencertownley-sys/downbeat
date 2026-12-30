@@ -21,6 +21,7 @@ export const MAX_GRID_CELLS = 5000;
 export const MAX_NAME_LENGTH = 80;
 export const MAX_DESCRIPTION_LENGTH = 1000;
 export const MAX_LOCATION_LENGTH = 200;
+export const MAX_DAY_LABEL_LENGTH = 40;
 
 /** A real calendar date in yyyy-MM-dd form (rejects 2026-02-30 and the like). */
 export function isIsoDate(value: unknown): value is string {

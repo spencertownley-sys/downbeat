@@ -7,7 +7,8 @@ import { and, eq } from "drizzle-orm";
 import { generateSlug } from "@/lib/slug";
 import { requireProfile, toActionError } from "./helpers";
 import { ValidationError, type ActionResult } from "@/lib/action-errors";
-import { validateSettings, type BandSettingsInput } from "@/lib/band-validation";
+import { MAX_DAY_LABEL_LENGTH, validateSettings, type BandSettingsInput } from "@/lib/band-validation";
+import { getDateColumns } from "@/lib/band-settings";
 import { isUuid } from "@/lib/uuid";
 import type { Band } from "@/types";
 
@@ -116,16 +117,23 @@ export async function addDayLabel(
 ): Promise<ActionResult> {
   try {
     const band = await requireLeaderBand(bandId);
-    const trimmed = label.trim();
+    const trimmed = typeof label === "string" ? label.trim() : "";
     if (!trimmed) throw new ValidationError("Give the label some text.");
-    if (!dates || dates.length === 0) throw new ValidationError("Pick at least one date.");
-    for (const d of dates) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new ValidationError("Invalid date.");
+    if (trimmed.length > MAX_DAY_LABEL_LENGTH) {
+      throw new ValidationError(`Keep labels to ${MAX_DAY_LABEL_LENGTH} characters.`);
+    }
+    if (!Array.isArray(dates) || dates.length === 0) throw new ValidationError("Pick at least one date.");
+    // Only days the event actually has (inside its range, on its active weekdays). That set is
+    // at most 366 dates, which also bounds how many one call can write.
+    const eventDates = new Set(getDateColumns(band).map((c) => c.date));
+    const unique = Array.from(new Set(dates));
+    if (unique.some((d) => !eventDates.has(d))) {
+      throw new ValidationError("You can only label days that are part of this event.");
     }
 
     await db
       .insert(bandDayLabels)
-      .values(dates.map((date) => ({ bandId: band.id, date, label: trimmed })))
+      .values(unique.map((date) => ({ bandId: band.id, date, label: trimmed })))
       .onConflictDoUpdate({
         target: [bandDayLabels.bandId, bandDayLabels.date],
         set: { label: trimmed },
