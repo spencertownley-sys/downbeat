@@ -4,7 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, addDays } from "date-fns";
 import { createBand, updateBandSettings } from "@/app/actions/bands";
-import { validateSettings, type BandSettingsInput } from "@/lib/band-validation";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_LOCATION_LENGTH,
+  MAX_NAME_LENGTH,
+  validateSettings,
+  type BandSettingsInput,
+} from "@/lib/band-validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,6 +112,7 @@ export function BandForm({
             <Input
               id="name"
               required
+              maxLength={MAX_NAME_LENGTH}
               value={values.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="The Basement Tapes — Fall Tour"
@@ -115,6 +122,7 @@ export function BandForm({
             <Label htmlFor="description">Description (optional)</Label>
             <Textarea
               id="description"
+              maxLength={MAX_DESCRIPTION_LENGTH}
               value={values.description}
               onChange={(e) => update("description", e.target.value)}
               placeholder="A few sentences your members will see"
@@ -286,6 +294,7 @@ export function BandForm({
             <Label htmlFor="location">Location details (optional)</Label>
             <Input
               id="location"
+              maxLength={MAX_LOCATION_LENGTH}
               value={values.location}
               onChange={(e) => update("location", e.target.value)}
               placeholder="The Attic, 123 Main St"
