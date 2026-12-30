@@ -53,7 +53,11 @@ export const TIMEZONES = [
 // Sentinel time-slot value meaning "no specific time, just a day."
 export const ALL_DAY_SLOT = "all_day";
 
-/** Generates ["17:00", "18:00", ...] between start and end (exclusive of end), stepMinutes apart. */
+/**
+ * Generates ["17:00", "18:00", ...] stepMinutes apart, keeping only slots that
+ * end by `endHHMM` (45-minute slots from 17:00 to 22:00 stop at 20:45, since a
+ * 21:30 slot would run to 22:15).
+ */
 export function generateTimeSlots(
   startHHMM: string,
   endHHMM: string,
@@ -66,7 +70,7 @@ export function generateTimeSlots(
   const step = stepMinutes > 0 ? stepMinutes : 30;
 
   const slots: string[] = [];
-  for (let t = startTotal; t < endTotal; t += step) {
+  for (let t = startTotal; t + step <= endTotal; t += step) {
     const h = Math.floor(t / 60) % 24;
     const m = t % 60;
     slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);

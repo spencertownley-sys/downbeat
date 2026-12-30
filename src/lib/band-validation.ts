@@ -3,6 +3,7 @@ import {
   SCHEDULE_TYPES,
   LOCATION_TYPES,
   TIMEZONES,
+  generateTimeSlots,
   type ScheduleType,
   type LocationType,
 } from "@/lib/constants";
@@ -102,6 +103,9 @@ export function validateSettings(input: BandSettingsInput): string[] {
     }
     if (!input.timeSlotMinutes || input.timeSlotMinutes < 5 || input.timeSlotMinutes > 480) {
       errors.push("Time slot length should be between 5 and 480 minutes.");
+    }
+    if (errors.length === 0 && generateTimeSlots(input.timeSlotStart, input.timeSlotEnd, input.timeSlotMinutes).length === 0) {
+      errors.push("The time window is shorter than one time slot. Widen it or use shorter slots.");
     }
   }
 

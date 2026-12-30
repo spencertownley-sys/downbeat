@@ -85,3 +85,11 @@ describe("isIsoDate", () => {
     expect(isIsoDate(undefined)).toBe(false);
   });
 });
+
+describe("time window", () => {
+  it("must fit at least one slot", () => {
+    expect(errorsFor({ timeSlotStart: "17:00", timeSlotEnd: "17:30", timeSlotMinutes: 60 })).toEqual([
+      expect.stringMatching(/shorter than one time slot/),
+    ]);
+  });
+});
