@@ -98,6 +98,12 @@ function buildMemberGrid(rows: AvailabilityRow[]): Record<string, Record<string,
   return grid;
 }
 
+function latest(dates: (Date | null)[]): Date | null {
+  let max: Date | null = null;
+  for (const d of dates) if (d && (!max || d > max)) max = d;
+  return max;
+}
+
 /** Full band detail for the leader's dashboard: members, grids, aggregate. */
 export async function getBandForLeader(
   bandId: string,
@@ -119,6 +125,7 @@ export async function getBandForLeader(
   const members: MemberWithAvailability[] = band.members.map((m) => ({
     ...m,
     grid: buildMemberGrid(m.availability),
+    lastAnsweredAt: latest(m.availability.map((a) => a.updatedAt)),
   }));
 
   const dateColumns = getDateColumns(band, band.dayLabels);
@@ -128,7 +135,8 @@ export async function getBandForLeader(
     ...band,
     members,
     dayLabels: band.dayLabels,
-    aggregate: buildAggregate(members, dateColumns, timeSlots),
+    // Nothing to add up without members, and the grid can be large.
+    aggregate: members.length > 0 ? buildAggregate(members, dateColumns, timeSlots) : {},
   };
 }
 

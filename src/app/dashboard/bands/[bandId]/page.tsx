@@ -11,7 +11,14 @@ import { CopyLinkButton } from "@/components/shared/CopyLinkButton";
 import { DayLabelsEditor } from "@/components/dashboard/DayLabelsEditor";
 import { RejoinLinkButton } from "@/components/dashboard/RejoinLinkButton";
 import { Pencil } from "lucide-react";
-import { format } from "date-fns";
+
+/** "Nov 3" in the band's time zone (with the year if it isn't this year). */
+function formatInTimeZone(date: Date, timeZone: string): string {
+  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone };
+  const year = (d: Date) => new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(d);
+  if (year(date) !== year(new Date())) opts.year = "numeric";
+  return new Intl.DateTimeFormat("en-US", opts).format(date);
+}
 
 export default async function BandDetailPage({ params }: { params: Promise<{ bandId: string }> }) {
   const { bandId } = await params;
@@ -110,7 +117,9 @@ export default async function BandDetailPage({ params }: { params: Promise<{ ban
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-muted-foreground">
-                      Last updated {format(new Date(member.lastSeenAt ?? member.createdAt!), "MMM d")}
+                      {member.lastAnsweredAt
+                        ? `Last updated ${formatInTimeZone(member.lastAnsweredAt, band.timezone)}`
+                        : "No availability yet"}
                     </span>
                     <RejoinLinkButton bandId={band.id} memberId={member.id} memberName={member.name} />
                   </div>
